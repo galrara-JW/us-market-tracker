@@ -109,6 +109,33 @@ let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTime
 <p>나스닥100·VIX·SOXL·TQQQ는 Yahoo Finance 주간 종가입니다(분할 조정). 공포탐욕 지수는 CNN 지수의 공개 아카이브에서 각 주의 일별 마감값 중 가장 낮은 값을 썼습니다. 장중 값은 더 낮을 수 있고, 2020년 7월 중 4주는 아카이브에 값이 없습니다. 마지막 행은 주 중간 하루 값입니다.</p>
 <p>"10월 고점 주"는 나스닥100 주간 종가가 가장 높았던 2026년 10월 9일 주입니다. 시나리오는 과거 패턴을 그대로 옮긴 가정일 뿐, 확률이나 예측이 아니며 투자 조언이 아닙니다. 레버리지 ETF는 횡보장에서 변동성 손실이 생겨 시나리오보다 나빠질 수 있습니다.</p>
 </details>
+
+<h2 id="split">5천만원 분할매수 계획표</h2>
+<p class="mt-note">나스닥100이 고점 주(2026-10-09) 대비 정한 하락률까지 떨어지거나, 주간 공포탐욕 최저값이 정한 값 이하로 내려가면 그 회차를 '충족'으로 표시합니다. 회차별 비중·하락률·공포탐욕 기준은 직접 고칠 수 있고 이 브라우저에 저장됩니다. 처음 채워진 값은 예시일 뿐 투자 추천이 아닙니다.</p>
+<div class="mt-bar">
+<label class="mt-kl">총액(원) <input id="sp-total" type="number" step="1000000" min="0" class="mt-in" style="width:9em"></label>
+<button class="mt-pb" id="sp-add">회차 추가</button>
+<button class="mt-pb" id="sp-reset">예시값으로 되돌리기</button>
+<span class="mt-rng" id="sp-now">—</span>
+</div>
+<div class="mt-card" id="split-card" data-embeddable style="overflow-x:auto">
+<table class="mt-tbl" id="sp-table"><thead><tr>
+<th>회차</th><th>비중(%)</th><th>금액(원)</th><th>하락률 기준</th><th>NDX 기준가</th><th>공포탐욕 ≤</th><th style="text-align:left">상태</th><th>TQQQ</th><th>SOXL</th><th></th>
+</tr></thead><tbody data-draw="split" data-source="weekly"></tbody>
+<tfoot><tr><td>합계</td><td id="sp-wsum">—</td><td id="sp-asum">—</td><td colspan="3"></td><td id="sp-msum">—</td><td colspan="3"></td></tr></tfoot></table>
+</div>
+<p class="mt-note" style="margin-top:var(--cds-gap-sm)">TQQQ·SOXL 칸: 충족된 회차는 처음 충족된 주의 실제 종가, 미충족 회차는 NDX가 기준가에 닿을 때의 단순 추정가입니다. TQQQ는 NDX 변동률×3, SOXL은 최근 2년 주간 수익률로 구한 NDX 대비 민감도(베타)를 곱해 계산합니다. 실제 가격은 경로와 반도체 업황에 따라 크게 다를 수 있습니다.</p>
+<style>
+.mt-tbl{width:100%;border-collapse:collapse;font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums}
+.mt-tbl th{text-align:right;font-weight:var(--cds-font-weight-medium);color:var(--color-fg-muted);padding:6px 8px;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.mt-tbl td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.mt-tbl th:first-child,.mt-tbl td:first-child{text-align:left}
+.mt-tbl td.sp-st{text-align:left}
+.mt-tbl tfoot td{border-bottom:0;font-weight:var(--cds-font-weight-medium)}
+.mt-tbl tr.sp-met td{background:var(--color-bg)}
+.mt-in{font:inherit;font-size:var(--cds-font-size-caption);width:4.5em;padding:2px 4px;border:1px solid var(--color-border-line);border-radius:4px;background:transparent;color:var(--color-fg);text-align:right}
+.mt-x{font:inherit;border:0;background:transparent;color:var(--color-fg-muted);cursor:pointer}
+</style>
 </div>
 
 <script>
@@ -392,5 +419,99 @@ document.querySelectorAll('.mt-hb').forEach((b) => {
   });
 });
 document.querySelectorAll('#mt-log').forEach((c) => c.addEventListener('change', () => { MT.log = c.checked; dash.draw('sc'); }));
+</script>
+
+<script>
+(() => {
+  const KEY = 'mt-split-v1';
+  const DEF = {total: 50000000, rows: [[20, -10, 25], [20, -15, 20], [20, -20, 15], [20, -25, 10], [20, -30, 5]]};
+  let S;
+  try { S = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { S = null; }
+  if (!S || !Array.isArray(S.rows)) S = JSON.parse(JSON.stringify(DEF));
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+  const won = (v) => Math.round(v).toLocaleString('ko-KR');
+  const num = (v, d) => v == null || !isFinite(v) ? '—' : (+v).toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
+  const md = (d) => d ? d.slice(2).replace(/-/g, '.') : '';
+
+  function beta(weekly) {  // SOXL 주간 수익률의 NDX 대비 민감도, 최근 104주
+    const r = weekly.slice(-105); const xs = [], ys = [];
+    for (let i = 1; i < r.length; i++) {
+      const a0 = +r[i - 1].ndx, a1 = +r[i].ndx, b0 = +r[i - 1].soxl, b1 = +r[i].soxl;
+      if (a0 > 0 && a1 > 0 && b0 > 0 && b1 > 0) { xs.push(a1 / a0 - 1); ys.push(b1 / b0 - 1); }
+    }
+    const mx = d3.mean(xs), my = d3.mean(ys);
+    let c = 0, v = 0; xs.forEach((x, i) => { c += (x - mx) * (ys[i] - my); v += (x - mx) ** 2; });
+    return v > 0 ? c / v : 3;
+  }
+
+  dash.draw('split', (el) => {
+    const weekly = (dash.data('weekly').data || []).filter((r) => r.ndx != null);
+    if (!weekly.length) return;
+    const pi = weekly.findIndex((r) => r.date === PEAK);
+    if (pi < 0) return;
+    const peak = +weekly[pi].ndx, last = weekly[weekly.length - 1], ndxNow = +last.ndx;
+    const ddNow = (ndxNow / peak - 1) * 100;
+    const after = weekly.slice(pi + 1);
+    const b = beta(weekly);
+    document.getElementById('sp-total').value = S.total;
+    document.getElementById('sp-now').textContent = `기준: ${last.date} · NDX ${num(ndxNow, 0)} (고점 ${num(peak, 0)} 대비 ${ddNow.toFixed(1)}%) · 공포탐욕 ${last.fg_min ?? '—'}`;
+    let wsum = 0, msum = 0, mcnt = 0;
+    el.innerHTML = '';
+    S.rows.forEach((row, i) => {
+      const [w, dd, fg] = row;
+      const amt = S.total * w / 100; wsum += w;
+      const target = peak * (1 + dd / 100);
+      const hit = after.find((r) => +r.ndx <= target || (r.fg_min != null && +r.fg_min <= fg));
+      let st, tq, sx;
+      if (hit) {
+        const why = [];
+        if (+hit.ndx <= target) why.push('하락률');
+        if (hit.fg_min != null && +hit.fg_min <= fg) why.push('공포탐욕');
+        st = `<b class="mt-ok">충족</b> · ${md(hit.date)} 주 (${why.join('+')})`;
+        tq = num(+hit.tqqq, 2); sx = num(+hit.soxl, 2);
+        msum += amt; mcnt++;
+      } else {
+        const need = (target / ndxNow - 1) * 100;
+        st = `미충족 · NDX ${Math.abs(need).toFixed(1)}% 더 하락 또는 공포탐욕 ≤${fg}`;
+        const r = target / ndxNow - 1;
+        tq = '≈' + num(Math.max(0, +last.tqqq * (1 + 3 * r)), 2);
+        sx = '≈' + num(Math.max(0, +last.soxl * (1 + b * r)), 2);
+      }
+      const tr = document.createElement('tr');
+      if (hit) tr.className = 'sp-met';
+      tr.innerHTML = `<td>${i + 1}차</td>
+        <td><input class="mt-in" data-i="${i}" data-k="0" type="number" step="5" min="0" value="${w}"></td>
+        <td>${won(amt)}</td>
+        <td><input class="mt-in" data-i="${i}" data-k="1" type="number" step="1" max="0" value="${dd}">%</td>
+        <td>${num(target, 0)}</td>
+        <td><input class="mt-in" data-i="${i}" data-k="2" type="number" step="1" min="0" max="100" value="${fg}"></td>
+        <td class="sp-st">${st}</td><td>${tq}</td><td>${sx}</td>
+        <td><button class="mt-x" data-del="${i}" title="이 회차 삭제">✕</button></td>`;
+      el.appendChild(tr);
+    });
+    const ws = document.getElementById('sp-wsum');
+    ws.textContent = wsum + '%'; ws.className = wsum === 100 ? '' : 'mt-bad';
+    document.getElementById('sp-asum').textContent = won(S.total * wsum / 100);
+    document.getElementById('sp-msum').textContent = `충족 ${mcnt}/${S.rows.length}회 · ${won(msum)}원`;
+    el.querySelectorAll('.mt-in').forEach((inp) => inp.addEventListener('change', () => {
+      const v = parseFloat(inp.value); if (!isFinite(v)) return;
+      S.rows[+inp.dataset.i][+inp.dataset.k] = v; save(); dash.draw('split');
+    }));
+    el.querySelectorAll('[data-del]').forEach((x) => x.addEventListener('click', () => {
+      S.rows.splice(+x.dataset.del, 1); save(); dash.draw('split');
+    }));
+  });
+
+  document.getElementById('sp-total').addEventListener('change', (e) => {
+    const v = parseFloat(e.target.value); if (isFinite(v) && v >= 0) { S.total = v; save(); dash.draw('split'); }
+  });
+  document.getElementById('sp-add').addEventListener('click', () => {
+    const l = S.rows[S.rows.length - 1] || [20, -10, 25];
+    S.rows.push([10, l[1] - 5, Math.max(0, l[2] - 5)]); save(); dash.draw('split');
+  });
+  document.getElementById('sp-reset').addEventListener('click', () => {
+    S = JSON.parse(JSON.stringify(DEF)); save(); dash.draw('split');
+  });
+})();
 </script>
 </div></body></html>
