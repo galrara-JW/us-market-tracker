@@ -1,0 +1,104 @@
+"""weekly.csv 갱신: 한 주(월~일)에 한 줄, date = 그 주 마지막 거래일, 값 = 그날 종가,
+fg_min = 그 주 CNN 공포탐욕 일별 마감값 중 최저(반올림).
+
+동작
+1. 같은 주에 여러 줄이 있으면 마지막 줄만 남긴다.
+2. 마지막 줄의 주(월요일)부터 오늘까지를 Yahoo Finance와 공포탐욕 아카이브로 다시 만든다.
+   (진행 중인 주는 매일 그날 종가로 덮어쓰고, 새 주가 시작되면 줄이 하나 추가된다)
+"""
+import csv, datetime as dt, io, os, sys, urllib.request
+
+import yfinance as yf
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CSV = os.path.join(HERE, "weekly.csv")
+COLS = ["date", "ndx", "vix", "fg_min", "soxl", "tqqq"]
+TICKERS = {"ndx": "^NDX", "vix": "^VIX", "soxl": "SOXL", "tqqq": "TQQQ"}
+FG_URL = "https://raw.githubusercontent.com/whit3rabbit/fear-greed-data/main/fear-greed.csv"
+
+
+def monday(d):
+    return d - dt.timedelta(days=d.weekday())
+
+
+def fmt(col, v):
+    if v is None:
+        return ""
+    if col in ("ndx", "fg_min"):
+        return str(int(round(v)))
+    return f"{v:.2f}".rstrip("0").rstrip(".")
+
+
+def load_rows():
+    with open(CSV, newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    by_week = {}
+    for r in rows:  # 같은 주는 마지막 줄만 남김
+        by_week[monday(dt.date.fromisoformat(r["date"]))] = r
+    return [by_week[k] for k in sorted(by_week)]
+
+
+def fetch_prices(start):
+    df = yf.download(list(TICKERS.values()), start=start.isoformat(),
+                     end=(dt.date.today() + dt.timedelta(days=1)).isoformat(),
+                     auto_adjust=False, progress=False)["Close"]
+    daily = {}
+    for ts, row in df.iterrows():
+        vals = {c: (None if row[t] != row[t] else float(row[t])) for c, t in TICKERS.items()}
+        if vals["ndx"] is not None:  # 나스닥100 종가가 있는 날 = 거래일
+            daily[ts.date()] = vals
+    return daily
+
+
+def fetch_fg(start):
+    with urllib.request.urlopen(FG_URL, timeout=60) as r:
+        text = r.read().decode("utf-8")
+    out = {}
+    for r in csv.DictReader(io.StringIO(text)):
+        d = dt.date.fromisoformat(r["Date"][:10])
+        if d >= start and r["Fear Greed"]:
+            out[d] = float(r["Fear Greed"])
+    return out
+
+
+def main():
+    rows = load_rows()
+    start = monday(dt.date.fromisoformat(rows[-1]["date"]))
+    daily = fetch_prices(start)
+    if not daily:
+        print("새 가격 데이터 없음")
+        return
+    try:
+        fg = fetch_fg(start)
+    except Exception as e:  # 공포탐욕 실패해도 가격은 갱신
+        print("공포탐욕 데이터 실패:", e, file=sys.stderr)
+        fg = {}
+
+    weeks = {}
+    for d in sorted(daily):
+        weeks.setdefault(monday(d), []).append(d)
+    keep = [r for r in rows if monday(dt.date.fromisoformat(r["date"])) < start]
+    old_last = rows[-1]
+    for wk in sorted(weeks):
+        last = weeks[wk][-1]
+        vals = daily[last]
+        fgs = [v for d, v in fg.items() if wk <= d < wk + dt.timedelta(days=7)]
+        new = {"date": last.isoformat(), "fg_min": fmt("fg_min", min(fgs)) if fgs else ""}
+        for c in TICKERS:
+            new[c] = fmt(c, vals[c])
+        if wk == start:  # 기존 마지막 주: 새 값이 빠진 칸은 기존 값 유지
+            for c in COLS:
+                if new.get(c, "") == "" and old_last.get(c):
+                    new[c] = old_last[c]
+        keep.append(new)
+
+    with open(CSV, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=COLS, lineterminator="\n")
+        w.writeheader()
+        w.writerows(keep)
+    for r in keep[-3:]:
+        print(",".join(r[c] for c in COLS))
+
+
+if __name__ == "__main__":
+    main()

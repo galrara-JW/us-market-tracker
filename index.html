@@ -1,0 +1,396 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>미국 증시 트래커</title><style>:root{--font-anthropic-sans:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;--font-anthropic-serif:'Noto Serif KR',serif;--color-fg:#1a1a1a;--color-fg-muted:#666;--color-bg:#fff;--color-panel:#fafaf8;--color-border-line:#e5e5e0;--color-ok:#0a8a23;--color-warn:#c98a00;--color-bad:#d23b3b;--cds-font-size-caption:12px;--cds-font-size-body:14px;--cds-font-size-heading:18px;--cds-font-size-title:26px;--cds-font-weight-medium:600;--cds-gap-xs:4px;--cds-gap-sm:8px;--cds-gap-md:12px;--cds-gap-lg:16px;--cds-gap-xl:28px;--cds-pad-sm:8px;--cds-pad-md:12px;--cds-pad-lg:16px;--cds-radius:8px;--cds-chart-grid:#ececec;--cds-chart-axis:#c2c2c2;--cds-chart-reference:#888;--cds-chart-muted:#b4b2a9;--cds-text-secondary:#666;--cds-surface-popover:#fff;--cds-border:#ddd;--cds-shadow-popover:0 4px 12px rgba(0,0,0,.08)}
+body{margin:0;background:#fff} #dash-root{padding:20px;max-width:960px;margin:0 auto}</style><script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script>
+// Minimal stand-in for the Claude dashboard runtime: loads weekly.csv and scenarios.json from this folder.
+const calcs = {}, draws = {}, DATA = {};
+window.dash = {
+  colors: ['#257de0', '#f47230', '#00a888', '#ec4647'],
+  data(id) {
+    if (DATA[id]) return {status: 'ok', data: DATA[id]};
+    if (calcs[id] && DATA.weekly && DATA.scenarios) { const c = calcs[id]; return {status: 'ok', data: c.fn(...c.inputs.map((i) => dash.data(i).data))}; }
+    return {status: 'loading', data: []};
+  },
+  calc(id, o) { calcs[id] = o; },
+  draw(n, fn) { if (fn) draws[n] = fn; else runDraw(n); },
+  onData(fn) { fn(); }, setLink() {}, params() { return {}; }
+};
+function runDraw(n) { document.querySelectorAll('[data-draw="' + n + '"]').forEach((el) => draws[n](el)); }
+function runAll() { Object.keys(draws).forEach(runDraw); document.querySelectorAll('.dash-skeleton').forEach((e) => e.classList.remove('dash-skeleton')); }
+Promise.all([fetch('weekly.csv').then((r) => r.text()), fetch('scenarios.json').then((r) => r.json())]).then(([csv, sc]) => {
+  DATA.weekly = d3.csvParse(csv).map((o) => { const x = {}; for (const k in o) x[k] = o[k] === '' ? null : o[k]; return x; });
+  DATA.scenarios = sc.rows;
+  runAll();
+});
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(runAll, 150); });
+</script></head><body><div id="dash-root"><meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.mt{font-family:var(--font-anthropic-sans);color:var(--color-fg)}
+.mt h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0 0 var(--cds-gap-xs)}
+.mt h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:var(--cds-gap-xl) 0 var(--cds-gap-xs)}
+.mt h3{font-size:var(--cds-font-size-body);font-weight:var(--cds-font-weight-medium);margin:0 0 var(--cds-gap-xs)}
+.mt-lede{color:var(--color-fg-muted);margin:0 0 var(--cds-gap-lg);max-width:60em}
+.mt-note{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);margin:0 0 var(--cds-gap-sm)}
+.mt-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--cds-gap-md)}
+.mt-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg)}
+.mt-kl{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.mt-kv{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);font-variant-numeric:tabular-nums;margin:2px 0;white-space:nowrap}
+.mt-ks{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);font-variant-numeric:tabular-nums}
+.mt-bad{color:var(--color-bad)}.mt-ok{color:var(--color-ok)}
+.mt-bar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--cds-gap-sm);margin:0 0 var(--cds-gap-sm)}
+.mt-pb{font:inherit;font-size:var(--cds-font-size-caption);padding:4px 10px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:transparent;color:var(--color-fg);cursor:pointer}
+.mt-pb.on{background:var(--color-panel);border-color:var(--color-fg-muted);font-weight:var(--cds-font-weight-medium)}
+.mt-rng{margin-left:auto;font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums}
+.mt-chart{position:relative;min-height:220px;width:100%}
+.mt-chart.tall{min-height:260px}
+.mt-chart svg{display:block;overflow:visible}
+.mt-chart text{font-size:11px;fill:var(--cds-text-secondary)}
+.mt-lg{display:flex;flex-wrap:wrap;gap:12px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin:0 0 6px;align-items:center}
+.mt-lg span{display:inline-flex;align-items:center;gap:6px}
+.mt-sw{display:inline-block;width:16px;height:0;border-top:2px solid}
+.mt-chk{display:inline-flex;align-items:center;gap:6px;margin-left:auto;cursor:pointer}
+.mt-slider{width:100%;margin:var(--cds-gap-sm) 0 0}
+.mt-ends{display:flex;justify-content:space-between;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.mt-tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:6px 8px;font-size:var(--cds-font-size-caption);color:var(--cds-text-secondary);white-space:nowrap;z-index:2;font-variant-numeric:tabular-nums}
+.mt-tip b{color:var(--color-fg);font-weight:var(--cds-font-weight-medium)}
+.mt-grid3{display:grid;grid-template-columns:1fr;gap:var(--cds-gap-lg)}
+.mt details{margin-top:var(--cds-gap-xl);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.mt details summary{cursor:pointer;color:var(--color-fg)}
+.mt-cheer{margin:0 0 var(--cds-gap-sm);padding:var(--cds-pad-sm) var(--cds-pad-md);border-radius:var(--cds-radius);background:var(--color-bg);border:1px solid var(--color-border-line)}
+.mt-cheer p{margin:2px 0;font-size:var(--cds-font-size-body);font-variant-numeric:tabular-nums}
+.mt-cheer b{font-weight:var(--cds-font-weight-medium)}
+.mt-cheer .mt-cn{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin-top:4px}
+</style>
+<div class="mt">
+<h1 id="title">미국 증시 트래커</h1>
+<p class="mt-lede" id="lede">나스닥100은 10월 고점 주 대비 <b data-draw="kp" data-asset="ndx" data-source="latest" data-field="pct" data-where="asset=ndx" class="dash-skeleton">—</b>, 공포탐욕 지수(주간 최저)는 <b data-draw="kv" data-asset="fg_min" data-source="latest" data-field="value" data-where="asset=fg_min" class="dash-skeleton">—</b>, VIX는 <b data-draw="kv" data-asset="vix" data-source="latest" data-field="value" data-where="asset=vix" class="dash-skeleton">—</b>입니다. 주간 종가 기준이며, 마지막 값은 <span data-draw="kd" data-asset="ndx" data-source="latest" data-field="date" data-where="asset=ndx">—</span> 기준입니다.</p>
+
+<div class="mt-kpis" id="kpis">
+<div class="mt-card" id="kpi-ndx" data-embeddable><div class="mt-kl">나스닥100</div><div class="mt-kv dash-skeleton" data-draw="kv" data-asset="ndx" data-source="latest" data-field="value" data-where="asset=ndx">—</div><div class="mt-ks">10월 고점 주 대비 <span data-draw="kp" data-asset="ndx" data-source="latest" data-field="pct" data-where="asset=ndx">—</span></div></div>
+<div class="mt-card" id="kpi-vix" data-embeddable><div class="mt-kl">VIX (높을수록 불안)</div><div class="mt-kv dash-skeleton" data-draw="kv" data-asset="vix" data-source="latest" data-field="value" data-where="asset=vix">—</div><div class="mt-ks">10월 고점 주 <span data-draw="kpk" data-asset="vix" data-source="latest" data-field="peak" data-where="asset=vix">—</span></div></div>
+<div class="mt-card" id="kpi-fg" data-embeddable><div class="mt-kl">공포탐욕 (주간 최저)</div><div class="mt-kv dash-skeleton" data-draw="kv" data-asset="fg_min" data-source="latest" data-field="value" data-where="asset=fg_min">—</div><div class="mt-ks"><span data-draw="kd" data-asset="fg_min" data-source="latest" data-field="date" data-where="asset=fg_min">—</span> 주 · 0 극단적 공포 ~ 100 극단적 탐욕</div></div>
+<div class="mt-card" id="kpi-soxl" data-embeddable><div class="mt-kl">SOXL (반도체 3배)</div><div class="mt-kv dash-skeleton" data-draw="kv" data-asset="soxl" data-source="latest" data-field="value" data-where="asset=soxl">—</div><div class="mt-ks">10월 고점 주 대비 <span data-draw="kp" data-asset="soxl" data-source="latest" data-field="pct" data-where="asset=soxl">—</span></div></div>
+<div class="mt-card" id="kpi-tqqq" data-embeddable><div class="mt-kl">TQQQ (나스닥100 3배)</div><div class="mt-kv dash-skeleton" data-draw="kv" data-asset="tqqq" data-source="latest" data-field="value" data-where="asset=tqqq">—</div><div class="mt-ks">10월 고점 주 대비 <span data-draw="kp" data-asset="tqqq" data-source="latest" data-field="pct" data-where="asset=tqqq">—</span></div></div>
+</div>
+
+<h2 id="history">2018년부터 흐름</h2>
+<div class="mt-bar">
+<button class="mt-pb mt-per" data-w="13">3개월</button>
+<button class="mt-pb mt-per" data-w="26">6개월</button>
+<button class="mt-pb mt-per on" data-w="52">1년</button>
+<button class="mt-pb mt-per" data-w="156">3년</button>
+<button class="mt-pb mt-per" data-w="0">전체</button>
+<span class="mt-rng" data-draw="rng" data-source="weekly" data-field="date">—</span>
+</div>
+<div class="mt-card" id="hist-card" data-embeddable>
+<div class="mt-lg"><span><i class="mt-sw" id="sw-ndx"></i>나스닥100 (주간 종가)</span><span><i class="mt-sw" id="sw-soxl"></i>SOXL</span><span><i class="mt-sw" id="sw-tqqq"></i>TQQQ</span><span>· 시작 시점 = 100 으로 환산</span></div>
+<div class="mt-chart tall" id="hist-price" data-draw="hist-price" data-source="weekly">—</div>
+<div class="mt-lg" style="margin-top:var(--cds-gap-md)"><span><i class="mt-sw" id="sw-vix"></i>VIX (주간 종가)</span><span><i class="mt-sw" id="sw-fg" style="border-top-style:dashed"></i>공포탐욕 지수 (주간 최저)</span></div>
+<div class="mt-chart" id="hist-vf" data-draw="hist-vf" data-source="weekly">—</div>
+<input type="range" class="mt-slider" id="mt-slider" min="0" max="1000" step="1" value="1000" aria-label="보는 구간 이동">
+<div class="mt-ends"><span>← 2018</span><span>최근 →</span></div>
+</div>
+
+<h2 id="scenarios">앞으로의 시나리오 (예측 아님)</h2>
+<p class="mt-note">과거 큰 하락 4번(2018·2020·2022·2025)에서 고점 후 같은 주차부터 실제로 움직인 비율을 지금 가격에 그대로 적용한 시뮬레이션입니다. 2018형을 기본, 2022형을 약세로 봅니다.</p>
+<div class="mt-bar">
+<button class="mt-pb mt-hb" data-h="13">3개월</button>
+<button class="mt-pb mt-hb on" data-h="52">12개월</button>
+<label class="mt-chk"><input type="checkbox" id="mt-log" checked>로그 스케일 (SOXL·TQQQ)</label>
+</div>
+<div class="mt-lg"><span><i class="mt-sw" id="sw-act"></i>실제</span><span><i class="mt-sw" id="sw-18" style="border-top-width:3px"></i>2018형 (기본)</span><span><i class="mt-sw" id="sw-22" style="border-top-style:dashed"></i>2022형 (약세)</span><span><i class="mt-sw" id="sw-v" style="border-top-style:dotted"></i>2020형·2025형 (V자 반등)</span></div>
+<div class="mt-grid3">
+<div class="mt-card" id="sc-ndx-card" data-embeddable><h3>나스닥100</h3><div class="mt-cheer" id="cheer-ndx"><p data-cheer="ndx-2018-down">📉 2018형(기본)이라면 바닥까지 <b data-draw="rp" data-key="ndx-2018">—</b>, 약 <b data-draw="rw" data-key="ndx-2018">—</b>주 남았어요. 조금만 더 힘내세요~ 💪</p><p data-cheer="ndx-2018-done" hidden>🎉 2018형(기본) 기준으로는 바닥을 이미 지났어요. 여기서부터는 회복 구간이에요!</p><p data-cheer="ndx-2022-down">🐢 2022형(약세)이라면 바닥까지 <b data-draw="rp" data-key="ndx-2022">—</b>, 약 <b data-draw="rw" data-key="ndx-2022">—</b>주예요. 길게 보고 버텨요~</p><p data-cheer="ndx-2022-done" hidden>🌱 2022형(약세) 기준으로도 바닥을 지났어요.</p><span data-draw="cheer"></span><p class="mt-cn">과거 패턴을 옮긴 가정일 뿐, 실제 바닥은 아무도 몰라요.</p></div><div class="mt-chart tall" id="sc-ndx" data-draw="sc" data-asset="ndx" data-source="weekly scenarios">—</div></div>
+<div class="mt-card" id="sc-soxl-card" data-embeddable><h3>SOXL</h3><div class="mt-cheer" id="cheer-soxl"><p data-cheer="soxl-2018-down">📉 2018형(기본)이라면 바닥까지 <b data-draw="rp" data-key="soxl-2018">—</b>, 약 <b data-draw="rw" data-key="soxl-2018">—</b>주 남았어요. 조금만 더 힘내세요~ 💪</p><p data-cheer="soxl-2018-done" hidden>🎉 2018형(기본) 기준으로는 바닥을 이미 지났어요. 여기서부터는 회복 구간이에요!</p><p data-cheer="soxl-2022-down">🐢 2022형(약세)이라면 바닥까지 <b data-draw="rp" data-key="soxl-2022">—</b>, 약 <b data-draw="rw" data-key="soxl-2022">—</b>주예요. 길게 보고 버텨요~</p><p data-cheer="soxl-2022-done" hidden>🌱 2022형(약세) 기준으로도 바닥을 지났어요.</p><span data-draw="cheer"></span><p class="mt-cn">과거 패턴을 옮긴 가정일 뿐, 실제 바닥은 아무도 몰라요. 3배 레버리지라 폭이 큽니다.</p></div><div class="mt-chart tall" id="sc-soxl" data-draw="sc" data-asset="soxl" data-source="weekly scenarios">—</div></div>
+<div class="mt-card" id="sc-tqqq-card" data-embeddable><h3>TQQQ</h3><div class="mt-cheer" id="cheer-tqqq"><p data-cheer="tqqq-2018-down">📉 2018형(기본)이라면 바닥까지 <b data-draw="rp" data-key="tqqq-2018">—</b>, 약 <b data-draw="rw" data-key="tqqq-2018">—</b>주 남았어요. 조금만 더 힘내세요~ 💪</p><p data-cheer="tqqq-2018-done" hidden>🎉 2018형(기본) 기준으로는 바닥을 이미 지났어요. 여기서부터는 회복 구간이에요!</p><p data-cheer="tqqq-2022-down">🐢 2022형(약세)이라면 바닥까지 <b data-draw="rp" data-key="tqqq-2022">—</b>, 약 <b data-draw="rw" data-key="tqqq-2022">—</b>주예요. 길게 보고 버텨요~</p><p data-cheer="tqqq-2022-done" hidden>🌱 2022형(약세) 기준으로도 바닥을 지났어요.</p><span data-draw="cheer"></span><p class="mt-cn">과거 패턴을 옮긴 가정일 뿐, 실제 바닥은 아무도 몰라요. 3배 레버리지라 폭이 큽니다.</p></div><div class="mt-chart tall" id="sc-tqqq" data-draw="sc" data-asset="tqqq" data-source="weekly scenarios">—</div></div>
+</div>
+
+<details id="notes"><summary>데이터와 계산 방법</summary>
+<p>나스닥100·VIX·SOXL·TQQQ는 Yahoo Finance 주간 종가입니다(분할 조정). 공포탐욕 지수는 CNN 지수의 공개 아카이브에서 각 주의 일별 마감값 중 가장 낮은 값을 썼습니다. 장중 값은 더 낮을 수 있고, 2020년 7월 중 4주는 아카이브에 값이 없습니다. 마지막 행은 주 중간 하루 값입니다.</p>
+<p>"10월 고점 주"는 나스닥100 주간 종가가 가장 높았던 2026년 10월 9일 주입니다. 시나리오는 과거 패턴을 그대로 옮긴 가정일 뿐, 확률이나 예측이 아니며 투자 조언이 아닙니다. 레버리지 ETF는 횡보장에서 변동성 손실이 생겨 시나리오보다 나빠질 수 있습니다.</p>
+</details>
+</div>
+
+<script>
+window.MT = {w: 52, frac: 1, H: 52, log: true};
+window.PEAK = '2026-10-09';
+dash.calc('latest', {
+  inputs: ['weekly'],
+  title: '최신 값과 10월 고점 주 대비',
+  description: '각 지표의 가장 최근 값과, 나스닥100 고점 주(2026-10-09) 값 대비 변화율(%)',
+  fn: (weekly) => ['ndx', 'vix', 'fg_min', 'soxl', 'tqqq'].map((a) => {
+    let r = null;
+    for (let i = weekly.length - 1; i >= 0; i--) { const v = weekly[i][a]; if (v !== null && v !== '' && v !== undefined) { r = weekly[i]; break; } }
+    const pk = weekly.find((x) => x.date === PEAK);
+    const value = r ? +r[a] : null;
+    const peak = pk && pk[a] !== null && pk[a] !== '' ? +pk[a] : null;
+    return {asset: a, date: r ? r.date : null, value, peak, pct: value != null && peak ? Math.round((value / peak - 1) * 1000) / 10 : null};
+  })
+});
+dash.calc('remain', {
+  inputs: ['weekly', 'scenarios'],
+  fn: (weekly, scenarios) => {
+    const rows = Array.isArray(scenarios) ? scenarios : (scenarios && scenarios.rows) || [];
+    const last = weekly[weekly.length - 1] || {};
+    const out = [];
+    ['ndx', 'soxl', 'tqqq'].forEach((a) => ['2018', '2022'].forEach((s) => {
+      const now = +last[a];
+      let lo = null;
+      rows.forEach((p) => { if (p.asset === a && String(p.scenario) === s && +p.step >= 1 && (lo === null || +p.value < +lo.value)) lo = p; });
+      const below = lo !== null && now > 0 && +lo.value < now;
+      out.push({key: a + '-' + s, asset: a, scenario: s, low: lo ? +lo.value : null, weeks: below ? +lo.step : 0, pct: below ? Math.round((+lo.value / now - 1) * 1000) / 10 : 0});
+    }));
+    return out;
+  }
+});
+</script>
+
+<script>
+window.mtFmt = (a, v) => v == null ? '—' : (a === 'ndx' ? Math.round(v).toLocaleString('en-US') : a === 'fg_min' ? String(Math.round(v)) : a === 'vix' ? v.toFixed(2) : '$' + v.toFixed(2));
+window.mtDate = d3.utcFormat('%Y.%-m.%-d');
+window.mtParse = d3.utcParse('%Y-%m-%d');
+window.mtWeekly = () => {
+  const d = dash.data('weekly');
+  if (d.status !== 'ok') return {status: d.status, rows: []};
+  const num = (v) => (v === null || v === '' || v === undefined ? null : +v);
+  return {status: 'ok', rows: d.data.map((r) => ({date: mtParse(r.date), ds: r.date, ndx: num(r.ndx), vix: num(r.vix), fg: num(r.fg_min), soxl: num(r.soxl), tqqq: num(r.tqqq)}))};
+};
+window.mtLatest = (a) => {
+  const d = dash.data('latest');
+  if (d.status !== 'ok' || !d.data) return null;
+  return d.data.find((r) => r.asset === a) || null;
+};
+window.mtState = (el, st) => {
+  if (st !== 'loading') el.classList.remove('dash-skeleton');
+};
+
+window.mtChart = function (el, o) {
+  el.replaceChildren();
+  const W = Math.max(280, el.clientWidth || 600), H = o.h || 240;
+  const xs = o.x;
+  let vals = [];
+  o.series.forEach((s) => s.vals.forEach((v) => { if (v != null && isFinite(v) && (!o.log || v > 0)) vals.push(v); }));
+  (o.refs || []).forEach((r) => vals.push(r.y));
+  if (!vals.length || xs.length < 2) { el.textContent = '—'; return; }
+  let lo = d3.min(vals), hi = d3.max(vals);
+  let y;
+  if (o.yDomain) y = d3.scaleLinear().domain(o.yDomain);
+  else if (o.log) y = d3.scaleLog().domain([lo / 1.08, hi * 1.08]);
+  else { const p = (hi - lo) * 0.06 || 1; y = d3.scaleLinear().domain([lo - p, hi + p]); }
+  let ticks;
+  if (o.log) { const c = []; for (let e = -1; e <= 6; e++) [1, 2, 5].forEach((k) => c.push(k * Math.pow(10, e))); ticks = c.filter((v) => v >= y.domain()[0] && v <= y.domain()[1]); if (ticks.length > 7) ticks = ticks.filter((v, i) => i % 2 === 0); }
+  else ticks = y.ticks(5);
+  const fy = o.fy || ((v) => d3.format(',')(v));
+  const ml = 8 + 7 * d3.max(ticks.map((t) => fy(t).length));
+  const m = {t: 12, r: 14, b: 24, l: ml};
+  y.range([H - m.b, m.t]);
+  const x = d3.scaleUtc().domain(d3.extent(xs)).range([m.l, W - m.r]);
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', o.aria);
+  svg.append('g').selectAll('line').data(ticks).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', (t) => y(t)).attr('y2', (t) => y(t)).style('stroke', 'var(--cds-chart-grid)');
+  svg.append('g').selectAll('text').data(ticks).join('text').attr('x', m.l - 6).attr('y', (t) => y(t) + 4).attr('text-anchor', 'end').text(fy);
+  const span = (xs[xs.length - 1] - xs[0]) / 864e5;
+  const xf = span < 200 ? d3.utcFormat('%-m/%-d') : span < 900 ? d3.utcFormat('%y.%-m') : d3.utcFormat('%Y');
+  const xt = x.ticks(Math.max(2, Math.floor((W - m.l) / 80)));
+  svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', H - m.b).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-axis)');
+  svg.append('g').selectAll('text').data(xt).join('text').attr('x', (t) => x(t)).attr('y', H - 6).attr('text-anchor', 'middle').text(xf);
+  (o.refs || []).forEach((r) => {
+    if (r.y < y.domain()[0] || r.y > y.domain()[1]) return;
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(r.y)).attr('y2', y(r.y)).style('stroke', 'var(--cds-chart-reference)').attr('stroke-width', 1.5).attr('stroke-dasharray', '6 4');
+    svg.append('text').attr('x', m.l + 4).attr('y', y(r.y) - 5).text(r.label);
+  });
+  (o.vlines || []).forEach((v) => {
+    const px = x(v.x);
+    svg.append('line').attr('x1', px).attr('x2', px).attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-axis)').attr('stroke-dasharray', '3 3');
+    svg.append('text').attr('x', px + 4).attr('y', m.t + 10).text(v.label);
+  });
+  const ln = (s) => d3.line().defined((i) => s.vals[i] != null && (!o.log || s.vals[i] > 0)).x((i) => x(xs[i])).y((i) => y(s.vals[i]));
+  const idx = d3.range(xs.length);
+  o.series.forEach((s) => {
+    svg.append('path').attr('d', ln(s)(idx)).attr('fill', 'none').style('stroke', s.color).attr('stroke-width', s.width || 2).attr('stroke-dasharray', s.dash || null).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round');
+  });
+  (o.dots || []).forEach((d) => {
+    const px = x(xs[d.i]), py = y(d.v);
+    svg.append('circle').attr('cx', px).attr('cy', py).attr('r', 5).style('fill', d.color).style('stroke', 'var(--color-bg)').attr('stroke-width', 2);
+    const ly = d.above || py + 14 > H - m.b - 6 ? py - 9 : py + 14;
+    const t = svg.append('text').attr('x', px + 7).attr('y', ly).text(d.label);
+    const tw = t.node().getComputedTextLength ? t.node().getComputedTextLength() : 0;
+    if (px + 7 + tw > W - m.r) t.attr('x', px - 7).attr('text-anchor', 'end');
+  });
+  const tip = document.createElement('div');
+  tip.className = 'mt-tip'; tip.hidden = true; el.appendChild(tip);
+  const guide = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-axis)').style('opacity', 0);
+  const bis = d3.bisector((d) => d).center;
+  svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'transparent')
+    .on('pointermove', (ev) => {
+      const [mx] = d3.pointer(ev);
+      const i = bis(xs, x.invert(mx));
+      const rows = o.series.filter((s) => !s.noTip && s.vals[i] != null);
+      if (!rows.length) { tip.hidden = true; guide.style('opacity', 0); return; }
+      guide.attr('x1', x(xs[i])).attr('x2', x(xs[i])).style('opacity', 1);
+      tip.replaceChildren();
+      const h = document.createElement('div'); h.textContent = mtDate(xs[i]) + (o.tipSuffix ? o.tipSuffix(i) : ''); tip.appendChild(h);
+      rows.forEach((s) => { const r = document.createElement('div'); const b = document.createElement('b'); b.textContent = s.tip ? s.tip(i) : s.fmt(s.vals[i]); r.append(s.name + ' ', b); tip.appendChild(r); });
+      tip.hidden = false;
+      const tw = tip.offsetWidth;
+      let left = x(xs[i]) + 12; if (left + tw > W) left = x(xs[i]) - tw - 12;
+      tip.style.left = Math.max(0, left) + 'px'; tip.style.top = m.t + 'px';
+    })
+    .on('pointerleave', () => { tip.hidden = true; guide.style('opacity', 0); });
+};
+</script>
+
+<script>
+const C = () => ({a: dash.colors[0], b: dash.colors[1], c: dash.colors[2], d: dash.colors[3], muted: 'var(--cds-chart-muted)'});
+function legendColors() {
+  const c = C();
+  const set = (id, col) => document.querySelectorAll('#' + id).forEach((e) => { e.style.borderTopColor = col; });
+  set('sw-ndx', c.a); set('sw-soxl', c.b); set('sw-tqqq', c.c); set('sw-vix', c.c); set('sw-fg', c.b);
+  set('sw-act', c.a); set('sw-18', c.b); set('sw-22', c.d); set('sw-v', c.muted);
+}
+legendColors();
+
+dash.draw('kv', (el) => {
+  const r = mtLatest(el.dataset.asset);
+  const st = dash.data('latest').status;
+  mtState(el, st);
+  el.textContent = r ? mtFmt(el.dataset.asset, r.value) : '—';
+});
+dash.draw('kp', (el) => {
+  const r = mtLatest(el.dataset.asset);
+  mtState(el, dash.data('latest').status);
+  el.classList.remove('mt-bad', 'mt-ok');
+  if (!r || r.pct == null) { el.textContent = '—'; return; }
+  el.textContent = (r.pct > 0 ? '+' : '') + r.pct.toFixed(1) + '%';
+  el.classList.add(r.pct < 0 ? 'mt-bad' : 'mt-ok');
+});
+dash.draw('kpk', (el) => {
+  const r = mtLatest(el.dataset.asset);
+  el.textContent = r && r.peak != null ? mtFmt(el.dataset.asset, r.peak) : '—';
+});
+dash.draw('kd', (el) => {
+  const r = mtLatest(el.dataset.asset);
+  el.textContent = r && r.date ? mtDate(mtParse(r.date)) : '—';
+});
+
+const mtRemain = (k) => { const d = dash.data('remain'); return d.status === 'ok' && d.data ? d.data.find((r) => r.key === k) || null : null; };
+dash.draw('rp', (el) => { const r = mtRemain(el.dataset.key); el.classList.remove('mt-bad'); el.textContent = r ? r.pct.toFixed(1) + '%' : '—'; if (r && r.pct < 0) el.classList.add('mt-bad'); });
+dash.draw('rw', (el) => { const r = mtRemain(el.dataset.key); el.textContent = r ? String(r.weeks) : '—'; });
+dash.draw('cheer', (el) => { const box = el.parentElement; const d = dash.data('remain'); if (!box || d.status !== 'ok') return;
+  d.data.forEach((r) => { const down = r.pct < 0; box.querySelectorAll('[data-cheer="' + r.key + '-down"]').forEach((p) => { p.hidden = !down; }); box.querySelectorAll('[data-cheer="' + r.key + '-done"]').forEach((p) => { p.hidden = down; }); }); });
+function histSlice() {
+  const w = mtWeekly();
+  if (w.status !== 'ok') return {status: w.status, rows: []};
+  const n = w.rows.length, W = MT.w === 0 ? n : Math.min(MT.w, n);
+  const s = Math.round(MT.frac * (n - W));
+  return {status: 'ok', rows: w.rows.slice(s, s + W)};
+}
+dash.draw('rng', (el) => {
+  const h = histSlice();
+  if (h.status !== 'ok' || !h.rows.length) { el.textContent = '—'; return; }
+  el.textContent = mtDate(h.rows[0].date) + ' ~ ' + mtDate(h.rows[h.rows.length - 1].date);
+});
+dash.draw('hist-price', (el) => {
+  const h = histSlice();
+  if (h.status === 'error') { el.textContent = '주간 시세를 불러오지 못했어요.'; return; }
+  if (h.status !== 'ok') { el.textContent = '—'; return; }
+  const c = C(), R = h.rows;
+  const base = (k) => { const f = R.find((r) => r[k] != null); return f ? f[k] : null; };
+  const idx = (k) => { const b = base(k); return R.map((r) => (r[k] == null || !b ? null : (r[k] / b) * 100)); };
+  const raw = (k) => R.map((r) => r[k]);
+  const sN = idx('ndx'), sS = idx('soxl'), sT = idx('tqqq');
+  const rN = raw('ndx'), rS = raw('soxl'), rT = raw('tqqq');
+  mtChart(el, {
+    x: R.map((r) => r.date), h: 260, log: true, aria: '선택 구간의 나스닥100, SOXL, TQQQ 주간 종가를 시작 시점 100으로 환산한 추이',
+    fy: (v) => d3.format(',')(v),
+    series: [
+      {name: 'SOXL', vals: sS, color: c.b, width: 1.5, tip: (i) => mtFmt('soxl', rS[i])},
+      {name: 'TQQQ', vals: sT, color: c.c, width: 1.5, tip: (i) => mtFmt('tqqq', rT[i])},
+      {name: '나스닥100', vals: sN, color: c.a, width: 2.5, tip: (i) => mtFmt('ndx', rN[i])}
+    ],
+    refs: [{y: 100, label: '시작 = 100'}]
+  });
+});
+dash.draw('hist-vf', (el) => {
+  const h = histSlice();
+  if (h.status === 'error') { el.textContent = '주간 시세를 불러오지 못했어요.'; return; }
+  if (h.status !== 'ok') { el.textContent = '—'; return; }
+  const c = C(), R = h.rows;
+  mtChart(el, {
+    x: R.map((r) => r.date), h: 220, yDomain: [0, 100], aria: '선택 구간의 VIX 주간 종가와 CNN 공포탐욕 지수 주간 최저값',
+    fy: (v) => String(v),
+    series: [
+      {name: 'VIX', vals: R.map((r) => r.vix), color: c.c, width: 2, fmt: (v) => v.toFixed(2)},
+      {name: '공포탐욕 최저', vals: R.map((r) => r.fg), color: c.b, width: 2, dash: '10 5', fmt: (v) => String(Math.round(v))}
+    ],
+    refs: [{y: 25, label: '공포탐욕 25 = 극단적 공포 경계'}]
+  });
+});
+
+dash.draw('sc', (el) => {
+  const a = el.dataset.asset;
+  const w = mtWeekly();
+  const sd = dash.data('scenarios');
+  if (w.status === 'error' || sd.status === 'error') { el.textContent = '데이터를 불러오지 못했어요.'; return; }
+  if (w.status !== 'ok' || sd.status !== 'ok') { el.textContent = '—'; return; }
+  const srows = Array.isArray(sd.data) ? sd.data : (sd.data && sd.data.rows) || [];
+  const c = C(), Hh = MT.H;
+  const act = w.rows.slice(-53);
+  const last = act[act.length - 1];
+  const fut = srows.filter((r) => r.asset === a && r.scenario === '2018' && +r.step >= 1 && +r.step <= Hh).sort((p, q) => p.step - q.step);
+  const xs = act.map((r) => r.date).concat(fut.map((r) => mtParse(r.date)));
+  const na = act.length;
+  const scen = (name) => {
+    const v = Array(na - 1).fill(null);
+    srows.filter((r) => r.asset === a && r.scenario === name && +r.step <= Hh).sort((p, q) => p.step - q.step).forEach((r) => v.push(+r.value));
+    while (v.length < xs.length) v.push(null);
+    return v;
+  };
+  const f = (v) => mtFmt(a, v);
+  const S18 = scen('2018'), S22 = scen('2022');
+  const series = [
+    {name: '2020형', vals: scen('2020'), color: c.muted, width: 1.5, dash: '2 4', fmt: f},
+    {name: '2025형', vals: scen('2025'), color: c.muted, width: 1.5, dash: '2 4', fmt: f},
+    {name: '2022형', vals: S22, color: c.d, width: 2, dash: '12 6', fmt: f},
+    {name: '2018형', vals: S18, color: c.b, width: 3, fmt: f},
+    {name: '실제', vals: act.map((r) => r[a]).concat(Array(xs.length - na).fill(null)), color: c.a, width: 2, fmt: f}
+  ];
+  const now = last[a];
+  const dots = [];
+  [[S18, c.b, true], [S22, c.d, false]].forEach(([s, col, above]) => {
+    let j = -1; s.forEach((v, i) => { if (i >= na && v != null && (j < 0 || v < s[j])) j = i; });
+    if (j >= 0 && s[j] < now) dots.push({i: j, v: s[j], color: col, above, label: f(s[j]) + ' (오늘 대비 ' + Math.round((s[j] / now - 1) * 100) + '%)'});
+  });
+  const vlines = [{x: last.date, label: '오늘'}];
+  if (Hh > 13 && xs[na - 1 + 13]) vlines.push({x: xs[na - 1 + 13], label: '+3개월'});
+  const peakRow = w.rows.find((r) => r.ds === PEAK);
+  const refs = a === 'ndx' && peakRow ? [{y: peakRow.ndx, label: '10월 고점 ' + f(peakRow.ndx)}] : [];
+  mtChart(el, {
+    x: xs, h: 260, log: a !== 'ndx' && MT.log, aria: (a === 'ndx' ? '나스닥100' : a.toUpperCase()) + ' 최근 1년 실제 주간 종가와 과거 하락 패턴 기반 시나리오',
+    fy: a === 'ndx' ? (v) => d3.format(',')(v) : (v) => '$' + (v >= 10 ? Math.round(v) : v),
+    series, dots, vlines, refs
+  });
+});
+</script>
+
+<script>
+document.querySelectorAll('.mt-per').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('.mt-per').forEach((z) => z.classList.remove('on'));
+  b.classList.add('on');
+  MT.w = +b.dataset.w; MT.frac = 1;
+  document.querySelectorAll('#mt-slider').forEach((s) => { s.value = '1000'; s.disabled = MT.w === 0; });
+  ['rng', 'hist-price', 'hist-vf'].forEach((n) => dash.draw(n));
+}));
+document.querySelectorAll('#mt-slider').forEach((s) => s.addEventListener('input', () => {
+  MT.frac = +s.value / 1000;
+  ['rng', 'hist-price', 'hist-vf'].forEach((n) => dash.draw(n));
+}));
+document.querySelectorAll('.mt-hb').forEach((b) => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.mt-hb').forEach((z) => z.classList.remove('on'));
+    b.classList.add('on');
+    MT.H = +b.dataset.h; dash.draw('sc');
+  });
+});
+document.querySelectorAll('#mt-log').forEach((c) => c.addEventListener('change', () => { MT.log = c.checked; dash.draw('sc'); }));
+</script>
+</div></body></html>
