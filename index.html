@@ -71,6 +71,7 @@ let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTime
 <div class="mt-card" id="kpi-fg" data-embeddable><div class="mt-kl">공포탐욕 (주간 최저)</div><div class="mt-kv dash-skeleton" data-draw="kv" data-asset="fg_min" data-source="latest" data-field="value" data-where="asset=fg_min">—</div><div class="mt-ks"><span data-draw="kd" data-asset="fg_min" data-source="latest" data-field="date" data-where="asset=fg_min">—</span> 주 · 0 극단적 공포 ~ 100 극단적 탐욕</div></div>
 <div class="mt-card" id="kpi-soxl" data-embeddable><div class="mt-kl">SOXL (반도체 3배)</div><div class="mt-kv dash-skeleton" data-draw="kv" data-asset="soxl" data-source="latest" data-field="value" data-where="asset=soxl">—</div><div class="mt-ks">10월 고점 주 대비 <span data-draw="kp" data-asset="soxl" data-source="latest" data-field="pct" data-where="asset=soxl">—</span></div></div>
 <div class="mt-card" id="kpi-tqqq" data-embeddable><div class="mt-kl">TQQQ (나스닥100 3배)</div><div class="mt-kv dash-skeleton" data-draw="kv" data-asset="tqqq" data-source="latest" data-field="value" data-where="asset=tqqq">—</div><div class="mt-ks">10월 고점 주 대비 <span data-draw="kp" data-asset="tqqq" data-source="latest" data-field="pct" data-where="asset=tqqq">—</span></div></div>
+<div class="mt-card" id="kpi-wti" data-embeddable><div class="mt-kl">WTI 유가 (달러/배럴)</div><div class="mt-kv dash-skeleton" data-draw="kv" data-asset="wti" data-source="latest" data-field="value" data-where="asset=wti">—</div><div class="mt-ks">10월 고점 주 대비 <span data-draw="kp" data-asset="wti" data-source="latest" data-field="pct" data-where="asset=wti">—</span></div></div>
 </div>
 
 <h2 id="history">2018년부터 흐름</h2>
@@ -105,8 +106,15 @@ let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTime
 <div class="mt-card" id="sc-tqqq-card" data-embeddable><h3>TQQQ</h3><div class="mt-cheer" id="cheer-tqqq"><p data-cheer="tqqq-2018-down">📉 2018형(기본)이라면 바닥까지 <b data-draw="rp" data-key="tqqq-2018">—</b>, 약 <b data-draw="rw" data-key="tqqq-2018">—</b>주 남았어요. 조금만 더 힘내세요~ 💪</p><p data-cheer="tqqq-2018-done" hidden>🎉 2018형(기본) 기준으로는 바닥을 이미 지났어요. 여기서부터는 회복 구간이에요!</p><p data-cheer="tqqq-2022-down">🐢 2022형(약세)이라면 바닥까지 <b data-draw="rp" data-key="tqqq-2022">—</b>, 약 <b data-draw="rw" data-key="tqqq-2022">—</b>주예요. 길게 보고 버텨요~</p><p data-cheer="tqqq-2022-done" hidden>🌱 2022형(약세) 기준으로도 바닥을 지났어요.</p><span data-draw="cheer"></span><p class="mt-cn">과거 패턴을 옮긴 가정일 뿐, 실제 바닥은 아무도 몰라요. 3배 레버리지라 폭이 큽니다.</p></div><div class="mt-chart tall" id="sc-tqqq" data-draw="sc" data-asset="tqqq" data-source="weekly scenarios">—</div></div>
 </div>
 
+<h3 id="oil" style="margin-top:var(--cds-gap-lg)">유가로 본 시나리오 비교</h3>
+<p class="mt-note">고점 주부터 지금과 같은 주차까지 WTI 유가가 어떻게 움직였는지, 그리고 그 뒤 26주 동안 나스닥100이 어떻게 됐는지입니다. 유가 방향이 지금과 같은 구간을 '비슷'으로 표시합니다. 유가 하나로 장세를 고를 수는 없으니 참고만 하세요.</p>
+<div class="mt-card" id="oil-card" data-embeddable style="overflow-x:auto">
+<table class="mt-tbl"><thead><tr><th>구간</th><th>고점 주</th><th>유가 (고점→같은 주차)</th><th>NDX (고점→같은 주차)</th><th>이후 26주 NDX</th><th>이후 26주 NDX 최저</th><th>이후 26주 유가</th><th style="text-align:left">지금과 유가 방향</th></tr></thead>
+<tbody data-draw="oil" data-source="weekly"></tbody></table>
+</div>
+
 <details id="notes"><summary>데이터와 계산 방법</summary>
-<p>나스닥100·VIX·SOXL·TQQQ는 Yahoo Finance 주간 종가입니다(분할 조정). 공포탐욕 지수는 CNN 지수의 공개 아카이브에서 각 주의 일별 마감값 중 가장 낮은 값을 썼습니다. 장중 값은 더 낮을 수 있고, 2020년 7월 중 4주는 아카이브에 값이 없습니다. 마지막 행은 주 중간 하루 값입니다.</p>
+<p>나스닥100·VIX·SOXL·TQQQ는 Yahoo Finance 주간 종가입니다(분할 조정). WTI 유가는 Yahoo Finance의 근월물 선물(CL=F) 종가이며, 2020년 4월 마이너스 체결일은 제외했습니다. 공포탐욕 지수는 CNN 지수의 공개 아카이브에서 각 주의 일별 마감값 중 가장 낮은 값을 썼습니다. 장중 값은 더 낮을 수 있고, 2020년 7월 중 4주는 아카이브에 값이 없습니다. 마지막 행은 주 중간 하루 값입니다.</p>
 <p>"10월 고점 주"는 나스닥100 주간 종가가 가장 높았던 2026년 10월 9일 주입니다. 시나리오는 과거 패턴을 그대로 옮긴 가정일 뿐, 확률이나 예측이 아니며 투자 조언이 아닙니다. 레버리지 ETF는 횡보장에서 변동성 손실이 생겨 시나리오보다 나빠질 수 있습니다.</p>
 </details>
 
@@ -145,7 +153,7 @@ dash.calc('latest', {
   inputs: ['weekly'],
   title: '최신 값과 10월 고점 주 대비',
   description: '각 지표의 가장 최근 값과, 나스닥100 고점 주(2026-10-09) 값 대비 변화율(%)',
-  fn: (weekly) => ['ndx', 'vix', 'fg_min', 'soxl', 'tqqq'].map((a) => {
+  fn: (weekly) => ['ndx', 'vix', 'fg_min', 'soxl', 'tqqq', 'wti'].map((a) => {
     let r = null;
     for (let i = weekly.length - 1; i >= 0; i--) { const v = weekly[i][a]; if (v !== null && v !== '' && v !== undefined) { r = weekly[i]; break; } }
     const pk = weekly.find((x) => x.date === PEAK);
@@ -513,5 +521,29 @@ document.querySelectorAll('#mt-log').forEach((c) => c.addEventListener('change',
     S = JSON.parse(JSON.stringify(DEF)); save(); dash.draw('split');
   });
 })();
+</script>
+
+<script>
+dash.draw('oil', (el) => {
+  const W = (dash.data('weekly').data || []).filter((r) => r.ndx != null);
+  const pi = W.findIndex((r) => r.date === PEAK); if (pi < 0) return;
+  const w = W.length - 1 - pi;
+  const A = [['2018형', '2018-08-31'], ['2020형', '2020-02-14'], ['2022형', '2021-11-19'], ['2025형', '2025-02-14'], ['지금', PEAK]];
+  const pct = (a, b) => (a > 0 && b > 0) ? (b / a - 1) * 100 : null;
+  const f = (v) => v == null ? '—' : `<span class="${v < 0 ? 'mt-bad' : 'mt-ok'}">${v > 0 ? '+' : ''}${v.toFixed(0)}%</span>`;
+  const nowOil = pct(+W[pi].wti, +W[W.length - 1].wti);
+  el.innerHTML = A.map(([name, d]) => {
+    const p = W.findIndex((r) => r.date === d); if (p < 0 || p + w >= W.length) return '';
+    const o = pct(+W[p].wti, +W[p + w].wti), n = pct(+W[p].ndx, +W[p + w].ndx);
+    let n26 = null, lo = null, o26 = null;
+    if (p + w + 26 < W.length) {
+      const base = +W[p + w].ndx; n26 = pct(base, +W[p + w + 26].ndx);
+      lo = Math.min(...W.slice(p + w, p + w + 27).map((r) => +r.ndx)) / base * 100 - 100;
+      o26 = pct(+W[p + w].wti, +W[p + w + 26].wti);
+    }
+    const same = name === '지금' ? '' : (o != null && nowOil != null && Math.sign(o) === Math.sign(nowOil) && Math.abs(o) >= 5 ? '<b>비슷</b> (유가 하락)'.replace('하락', o < 0 ? '하락' : '상승') : (o != null && Math.abs(o) < 5 ? '보합' : '반대'));
+    return `<tr${name === '지금' ? ' class="sp-met"' : ''}><td>${name}</td><td>${d}</td><td>${f(o)}</td><td>${f(n)}</td><td>${f(n26)}</td><td>${f(lo)}</td><td>${f(o26)}</td><td class="sp-st">${same}</td></tr>`;
+  }).join('');
+});
 </script>
 </div></body></html>

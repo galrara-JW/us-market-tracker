@@ -12,8 +12,8 @@ import yfinance as yf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CSV = os.path.join(HERE, "weekly.csv")
-COLS = ["date", "ndx", "vix", "fg_min", "soxl", "tqqq"]
-TICKERS = {"ndx": "^NDX", "vix": "^VIX", "soxl": "SOXL", "tqqq": "TQQQ"}
+COLS = ["date", "ndx", "vix", "fg_min", "soxl", "tqqq", "wti"]
+TICKERS = {"ndx": "^NDX", "vix": "^VIX", "soxl": "SOXL", "tqqq": "TQQQ", "wti": "CL=F"}
 FG_URL = "https://raw.githubusercontent.com/whit3rabbit/fear-greed-data/main/fear-greed.csv"
 
 
@@ -44,7 +44,7 @@ def fetch_prices(start):
                      auto_adjust=False, progress=False)["Close"]
     daily = {}
     for ts, row in df.iterrows():
-        vals = {c: (None if row[t] != row[t] else float(row[t])) for c, t in TICKERS.items()}
+        vals = {c: (None if row[t] != row[t] or float(row[t]) <= 0 else float(row[t])) for c, t in TICKERS.items()}
         if vals["ndx"] is not None:  # 나스닥100 종가가 있는 날 = 거래일
             daily[ts.date()] = vals
     return daily

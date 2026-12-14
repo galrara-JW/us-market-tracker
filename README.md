@@ -2,9 +2,10 @@
 
 ## 파일
 - `index.html` — 트래커 화면. `weekly.csv`, `scenarios.json`을 같은 폴더에서 읽어 그립니다.
-- `weekly.csv` — 주간 데이터(2018-01 ~). 열: date, ndx, vix, fg_min, soxl, tqqq
+- `weekly.csv` — 주간 데이터(2018-01 ~). 열: date, ndx, vix, fg_min, soxl, tqqq, wti
   - 한 주(월~일)에 한 줄, date = 그 주 마지막 거래일, 값 = 그날 종가
   - fg_min = 그 주 CNN 공포탐욕 일별 마감값 중 최저
+  - wti = WTI 유가 근월물 선물(CL=F) 종가, 달러/배럴
   - 출처: Yahoo Finance(분할 조정 종가), CNN Fear & Greed 아카이브(github.com/whit3rabbit/fear-greed-data)
 - `scenarios.json` — 시나리오 값. 과거 하락 4번(2018·2020·2022·2025)의 고점 후 같은 주차부터 움직인 비율을 현재 가격에 적용(예측 아님).
 - `scenarios.py` — 위 시나리오를 만드는 스크립트. w = 마지막 행 - 고점 행(2026-10-09).
