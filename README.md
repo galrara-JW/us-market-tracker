@@ -10,7 +10,7 @@
 - `scenarios.json` — 시나리오 값. 과거 하락 4번(2018·2020·2022·2025)의 고점 후 같은 주차부터 움직인 비율을 현재 가격에 적용(예측 아님).
 - `scenarios.py` — 위 시나리오를 만드는 스크립트. w = 마지막 행 - 고점 행(2026-10-09).
 - `update.py` — weekly.csv 갱신. 같은 주 줄은 하나로 합치고, 마지막 주부터 오늘까지를 Yahoo Finance 종가와 공포탐욕 아카이브로 다시 채웁니다.
-- `.github/workflows/update.yml` — 매일 한국시간 08:00(23:00 UTC)에 `update.py` → `scenarios.py`를 실행하고 바뀐 파일을 커밋합니다. Actions 탭에서 "Run workflow"로 바로 돌릴 수도 있어요.
+- `.github/workflows/update.yml` — 매일 한국시간 06:15와 06:50(예약 지연을 감안해 8시 전에 끝나도록)에 `update.py` → `scenarios.py`를 실행하고 바뀐 파일을 커밋합니다. Actions 탭에서 "Run workflow"로 바로 돌릴 수도 있어요.
 
 ## 내 컴퓨터에서 보기
 브라우저로 index.html을 바로 열면 보안 정책 때문에 데이터가 안 읽힐 수 있어요. 폴더에서 `python3 -m http.server` 실행 후 http://localhost:8000 으로 여세요.
