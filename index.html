@@ -66,6 +66,7 @@ let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTime
 <p class="mt-lede" id="lede">나스닥100은 10월 고점 주 대비 <b data-draw="kp" data-asset="ndx" data-source="latest" data-field="pct" data-where="asset=ndx" class="dash-skeleton">—</b>, 공포탐욕 지수(주간 최저)는 <b data-draw="kv" data-asset="fg_min" data-source="latest" data-field="value" data-where="asset=fg_min" class="dash-skeleton">—</b>, VIX는 <b data-draw="kv" data-asset="vix" data-source="latest" data-field="value" data-where="asset=vix" class="dash-skeleton">—</b>입니다. 주간 종가 기준이며, 마지막 값은 <span data-draw="kd" data-asset="ndx" data-source="latest" data-field="date" data-where="asset=ndx">—</span> 기준입니다.</p>
 
 <div class="mt-kpis" id="kpis">
+<div class="mt-card" id="kpi-usdkrw" data-embeddable><div class="mt-kl">원/달러 환율</div><div class="mt-kv dash-skeleton" data-draw="kv" data-asset="usdkrw" data-source="latest" data-field="value" data-where="asset=usdkrw">—</div><div class="mt-ks">10월 고점 주 대비 <span data-draw="kp" data-asset="usdkrw" data-source="latest" data-field="pct" data-where="asset=usdkrw">—</span></div></div>
 <div class="mt-card" id="kpi-ndx" data-embeddable><div class="mt-kl">나스닥100</div><div class="mt-kv dash-skeleton" data-draw="kv" data-asset="ndx" data-source="latest" data-field="value" data-where="asset=ndx">—</div><div class="mt-ks">10월 고점 주 대비 <span data-draw="kp" data-asset="ndx" data-source="latest" data-field="pct" data-where="asset=ndx">—</span></div></div>
 <div class="mt-card" id="kpi-vix" data-embeddable><div class="mt-kl">VIX (높을수록 불안)</div><div class="mt-kv dash-skeleton" data-draw="kv" data-asset="vix" data-source="latest" data-field="value" data-where="asset=vix">—</div><div class="mt-ks">10월 고점 주 <span data-draw="kpk" data-asset="vix" data-source="latest" data-field="peak" data-where="asset=vix">—</span></div></div>
 <div class="mt-card" id="kpi-fg" data-embeddable><div class="mt-kl">공포탐욕 (주간 최저)</div><div class="mt-kv dash-skeleton" data-draw="kv" data-asset="fg_min" data-source="latest" data-field="value" data-where="asset=fg_min">—</div><div class="mt-ks"><span data-draw="kd" data-asset="fg_min" data-source="latest" data-field="date" data-where="asset=fg_min">—</span> 주 · 0 극단적 공포 ~ 100 극단적 탐욕</div></div>
@@ -88,6 +89,8 @@ let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTime
 <div class="mt-chart tall" id="hist-price" data-draw="hist-price" data-source="weekly">—</div>
 <div class="mt-lg" style="margin-top:var(--cds-gap-md)"><span><i class="mt-sw" id="sw-vix"></i>VIX (주간 종가)</span><span><i class="mt-sw" id="sw-fg" style="border-top-style:dashed"></i>공포탐욕 지수 (주간 최저)</span></div>
 <div class="mt-chart" id="hist-vf" data-draw="hist-vf" data-source="weekly">—</div>
+<div class="mt-lg" style="margin-top:var(--cds-gap-md)"><span><i class="mt-sw" id="sw-fx"></i>원/달러 환율 (주간 종가)</span></div>
+<div class="mt-chart" id="hist-fx" data-draw="hist-fx" data-source="weekly">—</div>
 <input type="range" class="mt-slider" id="mt-slider" min="0" max="1000" step="1" value="1000" aria-label="보는 구간 이동">
 <div class="mt-ends"><span>← 2018</span><span>최근 →</span></div>
 </div>
@@ -114,7 +117,7 @@ let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTime
 </div>
 
 <details id="notes"><summary>데이터와 계산 방법</summary>
-<p>나스닥100·VIX·SOXL·TQQQ·SOXX는 Yahoo Finance 주간 종가입니다(분할 조정). WTI 유가는 Yahoo Finance의 근월물 선물(CL=F) 종가이며, 2020년 4월 마이너스 체결일은 제외했습니다. 공포탐욕 지수는 CNN 지수의 공개 아카이브에서 각 주의 일별 마감값 중 가장 낮은 값을 썼습니다. 장중 값은 더 낮을 수 있고, 2020년 7월 중 4주는 아카이브에 값이 없습니다. 마지막 행은 주 중간 하루 값입니다.</p>
+<p>나스닥100·VIX·SOXL·TQQQ·SOXX는 Yahoo Finance 주간 종가입니다(분할 조정). 원/달러 환율은 Yahoo Finance(KRW=X) 종가입니다. WTI 유가는 Yahoo Finance의 근월물 선물(CL=F) 종가이며, 2020년 4월 마이너스 체결일은 제외했습니다. 공포탐욕 지수는 CNN 지수의 공개 아카이브에서 각 주의 일별 마감값 중 가장 낮은 값을 썼습니다. 장중 값은 더 낮을 수 있고, 2020년 7월 중 4주는 아카이브에 값이 없습니다. 마지막 행은 주 중간 하루 값입니다.</p>
 <p>"10월 고점 주"는 나스닥100 주간 종가가 가장 높았던 2026년 10월 9일 주입니다. 시나리오는 과거 패턴을 그대로 옮긴 가정일 뿐, 확률이나 예측이 아니며 투자 조언이 아닙니다. 레버리지 ETF는 횡보장에서 변동성 손실이 생겨 시나리오보다 나빠질 수 있습니다.</p>
 </details>
 
@@ -153,7 +156,7 @@ dash.calc('latest', {
   inputs: ['weekly'],
   title: '최신 값과 10월 고점 주 대비',
   description: '각 지표의 가장 최근 값과, 나스닥100 고점 주(2026-10-09) 값 대비 변화율(%)',
-  fn: (weekly) => ['ndx', 'vix', 'fg_min', 'soxl', 'tqqq', 'wti'].map((a) => {
+  fn: (weekly) => ['ndx', 'vix', 'fg_min', 'soxl', 'tqqq', 'wti', 'usdkrw'].map((a) => {
     let r = null;
     for (let i = weekly.length - 1; i >= 0; i--) { const v = weekly[i][a]; if (v !== null && v !== '' && v !== undefined) { r = weekly[i]; break; } }
     const pk = weekly.find((x) => x.date === PEAK);
@@ -181,14 +184,14 @@ dash.calc('remain', {
 </script>
 
 <script>
-window.mtFmt = (a, v) => v == null ? '—' : (a === 'ndx' ? Math.round(v).toLocaleString('en-US') : a === 'fg_min' ? String(Math.round(v)) : a === 'vix' ? v.toFixed(2) : '$' + v.toFixed(2));
+window.mtFmt = (a, v) => v == null ? '—' : (a === 'usdkrw' ? v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '원' : a === 'ndx' ? Math.round(v).toLocaleString('en-US') : a === 'fg_min' ? String(Math.round(v)) : a === 'vix' ? v.toFixed(2) : '$' + v.toFixed(2));
 window.mtDate = d3.utcFormat('%Y.%-m.%-d');
 window.mtParse = d3.utcParse('%Y-%m-%d');
 window.mtWeekly = () => {
   const d = dash.data('weekly');
   if (d.status !== 'ok') return {status: d.status, rows: []};
   const num = (v) => (v === null || v === '' || v === undefined ? null : +v);
-  return {status: 'ok', rows: d.data.map((r) => ({date: mtParse(r.date), ds: r.date, ndx: num(r.ndx), vix: num(r.vix), fg: num(r.fg_min), soxl: num(r.soxl), tqqq: num(r.tqqq), soxx: num(r.soxx)}))};
+  return {status: 'ok', rows: d.data.map((r) => ({date: mtParse(r.date), ds: r.date, ndx: num(r.ndx), vix: num(r.vix), fg: num(r.fg_min), soxl: num(r.soxl), tqqq: num(r.tqqq), soxx: num(r.soxx), usdkrw: num(r.usdkrw)}))};
 };
 window.mtLatest = (a) => {
   const d = dash.data('latest');
@@ -279,7 +282,7 @@ const C = () => ({a: dash.colors[0], b: dash.colors[1], c: dash.colors[2], d: da
 function legendColors() {
   const c = C();
   const set = (id, col) => document.querySelectorAll('#' + id).forEach((e) => { e.style.borderTopColor = col; });
-  set('sw-ndx', c.a); set('sw-soxl', c.b); set('sw-tqqq', c.c); set('sw-soxx', c.d); set('sw-vix', c.c); set('sw-fg', c.b);
+  set('sw-ndx', c.a); set('sw-soxl', c.b); set('sw-tqqq', c.c); set('sw-soxx', c.d); set('sw-fx', c.a); set('sw-vix', c.c); set('sw-fg', c.b);
   set('sw-act', c.a); set('sw-18', c.b); set('sw-22', c.d); set('sw-v', c.muted);
 }
 legendColors();
@@ -414,11 +417,11 @@ document.querySelectorAll('.mt-per').forEach((b) => b.addEventListener('click', 
   b.classList.add('on');
   MT.w = +b.dataset.w; MT.frac = 1;
   document.querySelectorAll('#mt-slider').forEach((s) => { s.value = '1000'; s.disabled = MT.w === 0; });
-  ['rng', 'hist-price', 'hist-vf'].forEach((n) => dash.draw(n));
+  ['rng', 'hist-price', 'hist-vf', 'hist-fx'].forEach((n) => dash.draw(n));
 }));
 document.querySelectorAll('#mt-slider').forEach((s) => s.addEventListener('input', () => {
   MT.frac = +s.value / 1000;
-  ['rng', 'hist-price', 'hist-vf'].forEach((n) => dash.draw(n));
+  ['rng', 'hist-price', 'hist-vf', 'hist-fx'].forEach((n) => dash.draw(n));
 }));
 document.querySelectorAll('.mt-hb').forEach((b) => {
   b.addEventListener('click', () => {
@@ -545,6 +548,20 @@ dash.draw('oil', (el) => {
     const same = name === '지금' ? '' : (o != null && nowOil != null && Math.sign(o) === Math.sign(nowOil) && Math.abs(o) >= 5 ? '<b>비슷</b> (유가 하락)'.replace('하락', o < 0 ? '하락' : '상승') : (o != null && Math.abs(o) < 5 ? '보합' : '반대'));
     return `<tr${name === '지금' ? ' class="sp-met"' : ''}><td>${name}</td><td>${d}</td><td>${f(o)}</td><td>${f(n)}</td><td>${f(n26)}</td><td>${f(lo)}</td><td>${f(o26)}</td><td class="sp-st">${same}</td></tr>`;
   }).join('');
+});
+</script>
+
+<script>
+dash.draw('hist-fx', (el) => {
+  const h = histSlice();
+  if (h.status === 'error') { el.textContent = '주간 시세를 불러오지 못했어요.'; return; }
+  if (h.status !== 'ok') { el.textContent = '—'; return; }
+  const c = C(), R = h.rows;
+  mtChart(el, {
+    x: R.map((r) => r.date), h: 180, aria: '선택 구간의 원/달러 환율 주간 종가',
+    fy: (v) => d3.format(',')(Math.round(v)),
+    series: [{name: '원/달러', vals: R.map((r) => r.usdkrw), color: c.a, width: 2, fmt: (v) => mtFmt('usdkrw', v)}]
+  });
 });
 </script>
 </div></body></html>
