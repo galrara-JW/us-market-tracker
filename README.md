@@ -7,7 +7,7 @@
   - fg_min = 그 주 CNN 공포탐욕 일별 마감값 중 최저
   - wti = WTI 유가 근월물 선물(CL=F) 종가, 달러/배럴
   - soxx = iShares 반도체 ETF(SOXX) 종가(분할 조정)
-  - usdkrw = 원/달러 환율(KRW=X) 종가
+  - usdkrw = 원/달러 ECB 기준환율(frankfurter.dev). 야후 KRW=X는 값이 하루 밀리는 경우가 있어 쓰지 않음
   - 출처: Yahoo Finance(분할 조정 종가), CNN Fear & Greed 아카이브(github.com/whit3rabbit/fear-greed-data)
 - `scenarios.json` — 시나리오 값. 과거 하락 4번(2018·2020·2022·2025)의 고점 후 같은 주차부터 움직인 비율을 현재 가격에 적용(예측 아님).
 - `scenarios.py` — 위 시나리오를 만드는 스크립트. w = 마지막 행 - 고점 행(2026-10-09).

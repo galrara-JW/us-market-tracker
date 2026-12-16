@@ -6,14 +6,16 @@ fg_min = 그 주 CNN 공포탐욕 일별 마감값 중 최저(반올림).
 2. 마지막 줄의 주(월요일)부터 오늘까지를 Yahoo Finance와 공포탐욕 아카이브로 다시 만든다.
    (진행 중인 주는 매일 그날 종가로 덮어쓰고, 새 주가 시작되면 줄이 하나 추가된다)
 """
-import csv, datetime as dt, io, os, sys, urllib.request
+import csv, datetime as dt, io, json, os, sys, urllib.request
 
 import yfinance as yf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CSV = os.path.join(HERE, "weekly.csv")
 COLS = ["date", "ndx", "vix", "fg_min", "soxl", "tqqq", "wti", "soxx", "usdkrw"]
-TICKERS = {"ndx": "^NDX", "vix": "^VIX", "soxl": "SOXL", "tqqq": "TQQQ", "wti": "CL=F", "soxx": "SOXX", "usdkrw": "KRW=X"}
+TICKERS = {"ndx": "^NDX", "vix": "^VIX", "soxl": "SOXL", "tqqq": "TQQQ", "wti": "CL=F", "soxx": "SOXX"}
+# 원/달러: 야후 KRW=X는 날짜가 하루 밀리거나 값이 멈추는 경우가 있어 ECB 기준환율(frankfurter.dev)을 쓴다
+FX_URL = "https://api.frankfurter.dev/v1/{start}..?base=USD&symbols=KRW"
 FG_URL = "https://raw.githubusercontent.com/whit3rabbit/fear-greed-data/main/fear-greed.csv"
 
 
@@ -61,6 +63,20 @@ def fetch_fg(start):
     return out
 
 
+def fetch_fx(start):
+    url = FX_URL.format(start=(start - dt.timedelta(days=7)).isoformat())
+    req = urllib.request.Request(url, headers={"User-Agent": "us-market-tracker"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        data = json.load(r)
+    return {dt.date.fromisoformat(d): v["KRW"] for d, v in data["rates"].items()}
+
+
+def fx_on(fx, day):
+    """그 날짜(없으면 4일 이내 직전 영업일)의 ECB 기준환율"""
+    past = [d for d in fx if day - dt.timedelta(days=4) <= d <= day]
+    return fx[max(past)] if past else None
+
+
 def main():
     rows = load_rows()
     start = monday(dt.date.fromisoformat(rows[-1]["date"]))
@@ -73,6 +89,11 @@ def main():
     except Exception as e:  # 공포탐욕 실패해도 가격은 갱신
         print("공포탐욕 데이터 실패:", e, file=sys.stderr)
         fg = {}
+    try:
+        fx = fetch_fx(start)
+    except Exception as e:  # 환율 실패해도 나머지는 갱신
+        print("환율 데이터 실패:", e, file=sys.stderr)
+        fx = {}
 
     weeks = {}
     for d in sorted(daily):
@@ -86,6 +107,7 @@ def main():
         new = {"date": last.isoformat(), "fg_min": fmt("fg_min", min(fgs)) if fgs else ""}
         for c in TICKERS:
             new[c] = fmt(c, vals[c])
+        new["usdkrw"] = fmt("usdkrw", fx_on(fx, last))
         if wk == start and last < dt.date.fromisoformat(old_last["date"]):
             # 받아온 데이터에 최근 거래일이 빠졌으면(야후 일시 누락) 기존 줄을 되돌리지 않고 공포탐욕만 갱신
             new = dict(old_last)
