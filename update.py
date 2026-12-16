@@ -6,7 +6,7 @@ fg_min = 그 주 CNN 공포탐욕 일별 마감값 중 최저(반올림).
 2. 마지막 줄의 주(월요일)부터 오늘까지를 Yahoo Finance와 공포탐욕 아카이브로 다시 만든다.
    (진행 중인 주는 매일 그날 종가로 덮어쓰고, 새 주가 시작되면 줄이 하나 추가된다)
 """
-import csv, datetime as dt, io, json, os, sys, urllib.request
+import csv, datetime as dt, io, json, os, sys, time, urllib.request
 
 import yfinance as yf
 
@@ -41,9 +41,15 @@ def load_rows():
 
 
 def fetch_prices(start):
-    df = yf.download(list(TICKERS.values()), start=start.isoformat(),
-                     end=(dt.date.today() + dt.timedelta(days=1)).isoformat(),
-                     auto_adjust=False, progress=False)["Close"]
+    # threads=False: 동시 다운로드 시 yfinance 캐시 DB가 잠겨("database is locked") 종목이 빠지는 문제 방지
+    for attempt in range(3):
+        df = yf.download(list(TICKERS.values()), start=start.isoformat(),
+                         end=(dt.date.today() + dt.timedelta(days=1)).isoformat(),
+                         auto_adjust=False, progress=False, threads=False)["Close"]
+        if all(t in df and df[t].notna().any() for t in TICKERS.values()):
+            break
+        print("일부 종목 누락, 다시 시도", attempt + 1, file=sys.stderr)
+        time.sleep(10)
     daily = {}
     for ts, row in df.iterrows():
         vals = {c: (None if row[t] != row[t] or float(row[t]) <= 0 else float(row[t])) for c, t in TICKERS.items()}
