@@ -12,8 +12,10 @@ import yfinance as yf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CSV = os.path.join(HERE, "weekly.csv")
-COLS = ["date", "ndx", "vix", "fg_min", "soxl", "tqqq", "wti", "soxx", "usdkrw"]
-TICKERS = {"ndx": "^NDX", "vix": "^VIX", "soxl": "SOXL", "tqqq": "TQQQ", "wti": "CL=F", "soxx": "SOXX"}
+COLS = ["date", "ndx", "vix", "fg_min", "soxl", "tqqq", "wti", "soxx", "usdkrw", "dxy", "us10y", "us3m"]
+TICKERS = {"ndx": "^NDX", "vix": "^VIX", "soxl": "SOXL", "tqqq": "TQQQ", "wti": "CL=F", "soxx": "SOXX",
+           "dxy": "DX-Y.NYB", "us10y": "^TNX", "us3m": "^IRX"}  # 금리는 % 단위
+RATES = {"us10y", "us3m"}  # 금리는 0 이하(2020년 3개월물)도 정상 값
 # 원/달러: 야후 KRW=X는 날짜가 하루 밀리거나 값이 멈추는 경우가 있어 ECB 기준환율(frankfurter.dev)을 쓴다
 FX_URL = "https://api.frankfurter.dev/v1/{start}..?base=USD&symbols=KRW"
 FG_URL = "https://raw.githubusercontent.com/whit3rabbit/fear-greed-data/main/fear-greed.csv"
@@ -52,7 +54,8 @@ def fetch_prices(start):
         time.sleep(10)
     daily = {}
     for ts, row in df.iterrows():
-        vals = {c: (None if row[t] != row[t] or float(row[t]) <= 0 else float(row[t])) for c, t in TICKERS.items()}
+        vals = {c: (None if row[t] != row[t] or (c not in RATES and float(row[t]) <= 0) else float(row[t]))
+                for c, t in TICKERS.items()}
         if vals["ndx"] is not None:  # 나스닥100 종가가 있는 날 = 거래일
             daily[ts.date()] = vals
     return daily
