@@ -84,7 +84,7 @@ let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTime
 <span class="mt-rng" data-draw="rng" data-source="weekly" data-field="date">—</span>
 </div>
 <div class="mt-card" id="hist-card" data-embeddable>
-<div class="mt-lg"><span><i class="mt-sw" id="sw-ndx"></i>나스닥100 (주간 종가)</span><span><i class="mt-sw" id="sw-soxl"></i>SOXL</span><span><i class="mt-sw" id="sw-tqqq"></i>TQQQ</span><span>· 시작 시점 = 100 으로 환산</span></div>
+<div class="mt-lg"><span><i class="mt-sw" id="sw-ndx"></i>나스닥100 (주간 종가)</span><span><i class="mt-sw" id="sw-soxl"></i>SOXL</span><span><i class="mt-sw" id="sw-tqqq"></i>TQQQ</span><span><i class="mt-sw" id="sw-soxx"></i>SOXX (반도체 1배)</span><span>· 시작 시점 = 100 으로 환산</span></div>
 <div class="mt-chart tall" id="hist-price" data-draw="hist-price" data-source="weekly">—</div>
 <div class="mt-lg" style="margin-top:var(--cds-gap-md)"><span><i class="mt-sw" id="sw-vix"></i>VIX (주간 종가)</span><span><i class="mt-sw" id="sw-fg" style="border-top-style:dashed"></i>공포탐욕 지수 (주간 최저)</span></div>
 <div class="mt-chart" id="hist-vf" data-draw="hist-vf" data-source="weekly">—</div>
@@ -114,7 +114,7 @@ let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTime
 </div>
 
 <details id="notes"><summary>데이터와 계산 방법</summary>
-<p>나스닥100·VIX·SOXL·TQQQ는 Yahoo Finance 주간 종가입니다(분할 조정). WTI 유가는 Yahoo Finance의 근월물 선물(CL=F) 종가이며, 2020년 4월 마이너스 체결일은 제외했습니다. 공포탐욕 지수는 CNN 지수의 공개 아카이브에서 각 주의 일별 마감값 중 가장 낮은 값을 썼습니다. 장중 값은 더 낮을 수 있고, 2020년 7월 중 4주는 아카이브에 값이 없습니다. 마지막 행은 주 중간 하루 값입니다.</p>
+<p>나스닥100·VIX·SOXL·TQQQ·SOXX는 Yahoo Finance 주간 종가입니다(분할 조정). WTI 유가는 Yahoo Finance의 근월물 선물(CL=F) 종가이며, 2020년 4월 마이너스 체결일은 제외했습니다. 공포탐욕 지수는 CNN 지수의 공개 아카이브에서 각 주의 일별 마감값 중 가장 낮은 값을 썼습니다. 장중 값은 더 낮을 수 있고, 2020년 7월 중 4주는 아카이브에 값이 없습니다. 마지막 행은 주 중간 하루 값입니다.</p>
 <p>"10월 고점 주"는 나스닥100 주간 종가가 가장 높았던 2026년 10월 9일 주입니다. 시나리오는 과거 패턴을 그대로 옮긴 가정일 뿐, 확률이나 예측이 아니며 투자 조언이 아닙니다. 레버리지 ETF는 횡보장에서 변동성 손실이 생겨 시나리오보다 나빠질 수 있습니다.</p>
 </details>
 
@@ -188,7 +188,7 @@ window.mtWeekly = () => {
   const d = dash.data('weekly');
   if (d.status !== 'ok') return {status: d.status, rows: []};
   const num = (v) => (v === null || v === '' || v === undefined ? null : +v);
-  return {status: 'ok', rows: d.data.map((r) => ({date: mtParse(r.date), ds: r.date, ndx: num(r.ndx), vix: num(r.vix), fg: num(r.fg_min), soxl: num(r.soxl), tqqq: num(r.tqqq)}))};
+  return {status: 'ok', rows: d.data.map((r) => ({date: mtParse(r.date), ds: r.date, ndx: num(r.ndx), vix: num(r.vix), fg: num(r.fg_min), soxl: num(r.soxl), tqqq: num(r.tqqq), soxx: num(r.soxx)}))};
 };
 window.mtLatest = (a) => {
   const d = dash.data('latest');
@@ -279,7 +279,7 @@ const C = () => ({a: dash.colors[0], b: dash.colors[1], c: dash.colors[2], d: da
 function legendColors() {
   const c = C();
   const set = (id, col) => document.querySelectorAll('#' + id).forEach((e) => { e.style.borderTopColor = col; });
-  set('sw-ndx', c.a); set('sw-soxl', c.b); set('sw-tqqq', c.c); set('sw-vix', c.c); set('sw-fg', c.b);
+  set('sw-ndx', c.a); set('sw-soxl', c.b); set('sw-tqqq', c.c); set('sw-soxx', c.d); set('sw-vix', c.c); set('sw-fg', c.b);
   set('sw-act', c.a); set('sw-18', c.b); set('sw-22', c.d); set('sw-v', c.muted);
 }
 legendColors();
@@ -332,14 +332,15 @@ dash.draw('hist-price', (el) => {
   const base = (k) => { const f = R.find((r) => r[k] != null); return f ? f[k] : null; };
   const idx = (k) => { const b = base(k); return R.map((r) => (r[k] == null || !b ? null : (r[k] / b) * 100)); };
   const raw = (k) => R.map((r) => r[k]);
-  const sN = idx('ndx'), sS = idx('soxl'), sT = idx('tqqq');
-  const rN = raw('ndx'), rS = raw('soxl'), rT = raw('tqqq');
+  const sN = idx('ndx'), sS = idx('soxl'), sT = idx('tqqq'), sX = idx('soxx');
+  const rN = raw('ndx'), rS = raw('soxl'), rT = raw('tqqq'), rX = raw('soxx');
   mtChart(el, {
-    x: R.map((r) => r.date), h: 260, log: true, aria: '선택 구간의 나스닥100, SOXL, TQQQ 주간 종가를 시작 시점 100으로 환산한 추이',
+    x: R.map((r) => r.date), h: 260, log: true, aria: '선택 구간의 나스닥100, SOXL, TQQQ, SOXX 주간 종가를 시작 시점 100으로 환산한 추이',
     fy: (v) => d3.format(',')(v),
     series: [
       {name: 'SOXL', vals: sS, color: c.b, width: 1.5, tip: (i) => mtFmt('soxl', rS[i])},
       {name: 'TQQQ', vals: sT, color: c.c, width: 1.5, tip: (i) => mtFmt('tqqq', rT[i])},
+      {name: 'SOXX', vals: sX, color: c.d, width: 1.5, tip: (i) => mtFmt('soxx', rX[i])},
       {name: '나스닥100', vals: sN, color: c.a, width: 2.5, tip: (i) => mtFmt('ndx', rN[i])}
     ],
     refs: [{y: 100, label: '시작 = 100'}]
