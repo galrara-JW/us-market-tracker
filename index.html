@@ -98,6 +98,8 @@ let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTime
 <div class="mt-chart" id="hist-dxy" data-draw="hist-dxy" data-source="weekly">—</div>
 <div class="mt-lg" style="margin-top:var(--cds-gap-md)"><span><i class="mt-sw" id="sw-10y"></i>미국 10년물 금리</span><span><i class="mt-sw" id="sw-3m" style="border-top-style:dashed"></i>미국 3개월물 금리</span><span>· 주간 종가, %</span></div>
 <div class="mt-chart" id="hist-rate" data-draw="hist-rate" data-source="weekly">—</div>
+<div class="mt-lg" style="margin-top:var(--cds-gap-md)"><span><i class="mt-sw" id="sw-wti"></i>WTI 유가 (주간 종가, 달러/배럴)</span></div>
+<div class="mt-chart" id="hist-wti" data-draw="hist-wti" data-source="weekly">—</div>
 <input type="range" class="mt-slider" id="mt-slider" min="0" max="1000" step="1" value="1000" aria-label="보는 구간 이동">
 <div class="mt-ends"><span>← 2018</span><span>최근 →</span></div>
 </div>
@@ -198,7 +200,7 @@ window.mtWeekly = () => {
   const d = dash.data('weekly');
   if (d.status !== 'ok') return {status: d.status, rows: []};
   const num = (v) => (v === null || v === '' || v === undefined ? null : +v);
-  return {status: 'ok', rows: d.data.map((r) => ({date: mtParse(r.date), ds: r.date, ndx: num(r.ndx), vix: num(r.vix), fg: num(r.fg_min), soxl: num(r.soxl), tqqq: num(r.tqqq), soxx: num(r.soxx), usdkrw: num(r.usdkrw), dxy: num(r.dxy), us10y: num(r.us10y), us3m: num(r.us3m)}))};
+  return {status: 'ok', rows: d.data.map((r) => ({date: mtParse(r.date), ds: r.date, ndx: num(r.ndx), vix: num(r.vix), fg: num(r.fg_min), soxl: num(r.soxl), tqqq: num(r.tqqq), soxx: num(r.soxx), usdkrw: num(r.usdkrw), wti: num(r.wti), dxy: num(r.dxy), us10y: num(r.us10y), us3m: num(r.us3m)}))};
 };
 window.mtLatest = (a) => {
   const d = dash.data('latest');
@@ -289,7 +291,7 @@ const C = () => ({a: dash.colors[0], b: dash.colors[1], c: dash.colors[2], d: da
 function legendColors() {
   const c = C();
   const set = (id, col) => document.querySelectorAll('#' + id).forEach((e) => { e.style.borderTopColor = col; });
-  set('sw-ndx', c.a); set('sw-soxl', c.b); set('sw-tqqq', c.c); set('sw-soxx', c.d); set('sw-fx', c.a); set('sw-dxy', c.d); set('sw-10y', c.a); set('sw-3m', c.c); set('sw-vix', c.c); set('sw-fg', c.b);
+  set('sw-ndx', c.a); set('sw-soxl', c.b); set('sw-tqqq', c.c); set('sw-soxx', c.d); set('sw-fx', c.a); set('sw-dxy', c.d); set('sw-wti', c.b); set('sw-10y', c.a); set('sw-3m', c.c); set('sw-vix', c.c); set('sw-fg', c.b);
   set('sw-act', c.a); set('sw-18', c.b); set('sw-22', c.d); set('sw-v', c.muted);
 }
 legendColors();
@@ -429,11 +431,11 @@ document.querySelectorAll('.mt-per').forEach((b) => b.addEventListener('click', 
   b.classList.add('on');
   MT.w = +b.dataset.w; MT.frac = 1;
   document.querySelectorAll('#mt-slider').forEach((s) => { s.value = '1000'; s.disabled = MT.w === 0; });
-  ['rng', 'hist-price', 'hist-vf', 'hist-fx', 'hist-dxy', 'hist-rate'].forEach((n) => dash.draw(n));
+  ['rng', 'hist-price', 'hist-vf', 'hist-fx', 'hist-dxy', 'hist-rate', 'hist-wti'].forEach((n) => dash.draw(n));
 }));
 document.querySelectorAll('#mt-slider').forEach((s) => s.addEventListener('input', () => {
   MT.frac = +s.value / 1000;
-  ['rng', 'hist-price', 'hist-vf', 'hist-fx', 'hist-dxy', 'hist-rate'].forEach((n) => dash.draw(n));
+  ['rng', 'hist-price', 'hist-vf', 'hist-fx', 'hist-dxy', 'hist-rate', 'hist-wti'].forEach((n) => dash.draw(n));
 }));
 document.querySelectorAll('.mt-hb').forEach((b) => {
   b.addEventListener('click', () => {
@@ -584,6 +586,17 @@ dash.draw('hist-dxy', (el) => {
     x: R.map((r) => r.date), h: 180, aria: '선택 구간의 달러지수(DXY) 주간 종가',
     fy: (v) => d3.format('.0f')(v),
     series: [{name: '달러지수', vals: R.map((r) => r.dxy), color: c.d, width: 2, fmt: (v) => mtFmt('dxy', v)}]
+  });
+});
+dash.draw('hist-wti', (el) => {
+  const h = histSlice();
+  if (h.status === 'error') { el.textContent = '주간 시세를 불러오지 못했어요.'; return; }
+  if (h.status !== 'ok') { el.textContent = '—'; return; }
+  const c = C(), R = h.rows;
+  mtChart(el, {
+    x: R.map((r) => r.date), h: 180, aria: '선택 구간의 WTI 유가 주간 종가',
+    fy: (v) => '$' + d3.format('.0f')(v),
+    series: [{name: 'WTI', vals: R.map((r) => r.wti), color: c.b, width: 2, fmt: (v) => mtFmt('wti', v)}]
   });
 });
 dash.draw('hist-rate', (el) => {
